@@ -1,0 +1,56 @@
+@model ChemicalSDSManager.Models.ChemicalList
+@{
+    ViewData["Title"] = "Xóa Hóa chất";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3 class="mb-0 fw-bold text-dark">
+        <a asp-action="Index" class="text-decoration-none text-muted me-2"><i class="bi bi-arrow-left"></i></a>
+        Xác nhận Xóa Hóa chất
+    </h3>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="form-card shadow-sm border-danger">
+            <div class="text-center mb-4">
+                <i class="bi bi-exclamation-triangle-fill text-danger" style="font-size: 4rem; animation: pulse-danger-icon 2s infinite;"></i>
+                <h4 class="mt-3 fw-bold text-danger">Hành động này không thể phục hồi!</h4>
+                <p class="text-muted">Bạn có chắc chắn muốn xóa vĩnh viễn hóa chất này khỏi hệ thống?</p>
+            </div>
+
+            <!-- Khung thông tin nhanh -->
+            <div class="bg-light rounded p-3 mb-4 border">
+                <div class="detail-row row py-2">
+                    <div class="col-4 detail-label">Mã hàng</div>
+                    <div class="col-8 detail-value fw-bold text-dark">@Model.ItemCode</div>
+                </div>
+                <div class="detail-row row py-2">
+                    <div class="col-4 detail-label">Tên hóa chất</div>
+                    <div class="col-8 detail-value">@(Model.NameVN ?? Model.NameEN ?? "-")</div>
+                </div>
+                <div class="detail-row row py-2 border-0">
+                    <div class="col-4 detail-label">Nơi dự trữ</div>
+                    <div class="col-8 detail-value"><i class="bi bi-geo-alt-fill text-muted"></i> @(Model.StorageLocation ?? "-")</div>
+                </div>
+            </div>
+
+            <!-- Nút xác nhận -->
+            <form asp-action="Delete" method="post" class="d-flex justify-content-center gap-2">
+                <input type="hidden" asp-for="ChemicalID" />
+                <button type="submit" class="btn btn-danger px-4 py-2 fw-semibold" style="border-radius: var(--radius-md);">
+                    <i class="bi bi-trash-fill"></i> Xác nhận xóa
+                </button>
+                <a asp-action="Index" class="btn btn-light px-4 py-2 border" style="border-radius: var(--radius-md);">Hủy bỏ</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    @@keyframes pulse-danger-icon {
+        0% { transform: scale(1); opacity: 1; }
+        50% { transform: scale(1.08); opacity: 0.8; }
+        100% { transform: scale(1); opacity: 1; }
+    }
+</style>

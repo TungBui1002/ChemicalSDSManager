@@ -1,0 +1,196 @@
+@model ChemicalSDSManager.Models.ChemicalList
+@{
+    ViewData["Title"] = "Chi tiết Hóa chất";
+    var today = DateTime.Now.Date;
+
+    // Tính số ngày còn lại
+    int? daysLeft = Model.SDSExpiryDate.HasValue
+        ? (Model.SDSExpiryDate.Value.Date - today).Days
+        : (int?)null;
+
+    string bannerClass = "expired";
+    string bannerIcon = "bi-question-circle-fill";
+    string bannerText = "Hóa chất chưa được thiết lập hạn hết hạn SDS.";
+
+    if (daysLeft.HasValue && Model.SDSExpiryDate.HasValue)
+    {
+        var days = daysLeft.Value;
+        var expiryStr = Model.SDSExpiryDate.Value.ToString("dd/MM/yyyy");
+
+        if (days < 0)
+        {
+            bannerClass = "danger";
+            bannerIcon = "bi-exclamation-octagon-fill";
+            bannerText = $"Cảnh báo nguy hiểm: Tài liệu SDS của hóa chất này đã HẾT HẠN vào ngày {expiryStr} (Quá hạn {-days} ngày).";
+        }
+        else if (days <= 10)
+        {
+            bannerClass = "danger";
+            bannerIcon = "bi-exclamation-triangle-fill";
+            bannerText = $"Cảnh báo khẩn cấp: Tài liệu SDS sắp hết hạn, còn {days} ngày (Hết hạn ngày {expiryStr}).";
+        }
+        else if (days <= 30)
+        {
+            bannerClass = "warning";
+            bannerIcon = "bi-exclamation-triangle";
+            bannerText = $"Lưu ý: Tài liệu SDS sắp hết hạn trong vòng 1 tháng, còn {days} ngày (Hết hạn ngày {expiryStr}).";
+        }
+        else
+        {
+            bannerClass = "success";
+            bannerIcon = "bi-check-circle-fill";
+            bannerText = $"Tài liệu SDS đang trong thời hạn sử dụng. Còn {days} ngày (Hết hạn ngày {expiryStr}).";
+        }
+    }
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3 class="mb-0 fw-bold text-dark">
+        <a asp-action="Index" class="text-decoration-none text-muted me-2"><i class="bi bi-arrow-left"></i></a>
+        Chi tiết Hóa chất
+    </h3>
+    <div>
+        <a asp-action="Edit" asp-route-id="@Model.ChemicalID" class="btn btn-warning px-4 fw-semibold text-dark me-2" style="border-radius: var(--radius-md);">
+            <i class="bi bi-pencil-square"></i> Chỉnh sửa
+        </a>
+        <a asp-action="Index" class="btn btn-light px-4 border" style="border-radius: var(--radius-md);">Quay lại</a>
+    </div>
+</div>
+
+<!-- Trạng thái Hạn SDS -->
+<div class="expiry-banner @bannerClass">
+    <i class="bi @bannerIcon fs-3"></i>
+    <div class="fw-semibold">@bannerText</div>
+</div>
+
+<div class="row g-4">
+    <!-- Cột trái: Thông tin chính -->
+    <div class="col-lg-8">
+        <div class="form-card shadow-sm mb-4">
+            <div class="form-section-title mt-0">
+                <i class="bi bi-info-circle text-primary"></i> Thông tin cơ bản Hóa chất
+            </div>
+            
+            <div class="detail-row row">
+                <div class="col-sm-3 detail-label">Mã hàng</div>
+                <div class="col-sm-9 detail-value fw-bold text-dark">@Model.ItemCode</div>
+            </div>
+            
+            <div class="detail-row row">
+                <div class="col-sm-3 detail-label">Tên tiếng Việt</div>
+                <div class="col-sm-9 detail-value">@(Model.NameVN ?? "-")</div>
+            </div>
+
+            <div class="detail-row row">
+                <div class="col-sm-3 detail-label">Tên tiếng Anh</div>
+                <div class="col-sm-9 detail-value text-secondary">@(Model.NameEN ?? "-")</div>
+            </div>
+
+            <div class="detail-row row">
+                <div class="col-sm-3 detail-label">Tên tiếng Hoa</div>
+                <div class="col-sm-9 detail-value text-secondary">@(Model.NameCN ?? "-")</div>
+            </div>
+
+            <div class="detail-row row">
+                <div class="col-sm-3 detail-label">Mục đích sử dụng</div>
+                <div class="col-sm-9 detail-value">@(Model.Purpose ?? "-")</div>
+            </div>
+
+            <div class="detail-row row">
+                <div class="col-sm-3 detail-label">Lượng dùng hàng tháng</div>
+                <div class="col-sm-9 detail-value fw-semibold">
+                    @if (Model.MonthlyUsage.HasValue)
+                    {
+                        <span>@Model.MonthlyUsage.Value.ToString("N2") @(Model.Unit ?? "")</span>
+                    }
+                    else
+                    {
+                        <span>-</span>
+                    }
+                </div>
+            </div>
+
+            <div class="detail-row row">
+                <div class="col-sm-3 detail-label">Vị trí bảo quản / Kho</div>
+                <div class="col-sm-9 detail-value"><i class="bi bi-geo-alt-fill text-muted"></i> @(Model.StorageLocation ?? "-")</div>
+            </div>
+        </div>
+
+        <div class="form-card shadow-sm">
+            <div class="form-section-title mt-0">
+                <i class="bi bi-exclamation-triangle text-primary"></i> An toàn & Độc hại
+            </div>
+            
+            <div class="detail-row row">
+                <div class="col-sm-3 detail-label">Tính chất nguy hiểm</div>
+                <div class="col-sm-9 detail-value text-danger fw-semibold">@(Model.HazardProperty ?? "-")</div>
+            </div>
+            
+            <div class="detail-row row">
+                <div class="col-sm-3 detail-label">Tồn kho theo quy định</div>
+                <div class="col-sm-9 detail-value">@(Model.InventoryLimitNote ?? "-")</div>
+            </div>
+
+            <div class="detail-row row">
+                <div class="col-sm-3 detail-label">Ghi chú</div>
+                <div class="col-sm-9 detail-value text-muted" style="white-space: pre-wrap;">@(Model.Notes ?? "-")</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cột phải: Thông số SDS & File tài liệu -->
+    <div class="col-lg-4">
+        <div class="form-card shadow-sm mb-4">
+            <div class="form-section-title mt-0">
+                <i class="bi bi-file-earmark-text text-primary"></i> Tài liệu SDS đính kèm
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.SDSAttachment))
+            {
+                <div class="text-center py-4 bg-light rounded border mb-3">
+                    <i class="bi bi-file-earmark-pdf-fill text-danger" style="font-size: 4rem;"></i>
+                    <div class="mt-2 fw-semibold text-truncate px-3">Tài liệu SDS Hóa chất</div>
+                    <a href="@Model.SDSAttachment" target="_blank" class="btn btn-outline-danger btn-sm mt-3 px-4">
+                        <i class="bi bi-eye-fill"></i> Xem trực tuyến
+                    </a>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-4 bg-light rounded border border-dashed mb-3 text-muted">
+                    <i class="bi bi-file-earmark-x" style="font-size: 4rem;"></i>
+                    <div class="mt-2">Chưa có tệp tài liệu đính kèm.</div>
+                </div>
+            }
+
+            <div class="detail-row row">
+                <div class="col-5 detail-label">Ngôn ngữ</div>
+                <div class="col-7 detail-value">@(Model.SDSLanguage ?? "-")</div>
+            </div>
+            
+            <div class="detail-row row">
+                <div class="col-5 detail-label">Số hiệu SDS</div>
+                <div class="col-7 detail-value">@(Model.SDSNumber ?? "-")</div>
+            </div>
+
+            <div class="detail-row row">
+                <div class="col-5 detail-label">Ngày ban hành</div>
+                <div class="col-7 detail-value">@(Model.SDSIssueDate?.ToString("dd/MM/yyyy") ?? "-")</div>
+            </div>
+
+            <div class="detail-row row">
+                <div class="col-5 detail-label">Ngày hết hạn</div>
+                <div class="col-7 detail-value">@(Model.SDSExpiryDate?.ToString("dd/MM/yyyy") ?? "-")</div>
+            </div>
+        </div>
+
+        <div class="form-card shadow-sm text-muted" style="font-size: 0.85rem; padding: 1.5rem;">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <i class="bi bi-clock-history"></i>
+                <span class="fw-semibold">Lịch sử hệ thống</span>
+            </div>
+            <div>Ngày tạo: @Model.CreatedDate.ToString("dd/MM/yyyy HH:mm")</div>
+            <div>Cập nhật cuối: @(Model.UpdatedDate?.ToString("dd/MM/yyyy HH:mm") ?? "Chưa chỉnh sửa")</div>
+        </div>
+    </div>
+</div>

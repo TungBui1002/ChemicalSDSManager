@@ -1,0 +1,119 @@
+@model ChemicalSDSManager.Models.ChemicalList
+@{
+    ViewData["Title"] = "Thêm Hóa chất";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3 class="mb-0 fw-bold text-dark">
+        <a asp-action="Index" class="text-decoration-none text-muted me-2"><i class="bi bi-arrow-left"></i></a>
+        Thêm Hóa chất mới
+    </h3>
+</div>
+
+<form asp-action="Create" method="post" enctype="multipart/form-data" class="form-card shadow-sm">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <!-- Section 1: Thông tin cơ bản -->
+    <div class="form-section-title">
+        <i class="bi bi-info-circle text-primary"></i> Thông tin cơ bản Hóa chất
+    </div>
+    
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <label class="form-label-custom">Mã hàng <span class="text-danger">*</span></label>
+            <input asp-for="ItemCode" class="form-control form-control-custom" placeholder="Nhập mã hàng..." />
+            <span asp-validation-for="ItemCode" class="text-danger" style="font-size: 0.8rem;"></span>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label-custom">Tên tiếng Việt</label>
+            <input asp-for="NameVN" class="form-control form-control-custom" placeholder="Tên tiếng Việt..." />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label-custom">Tên tiếng Anh</label>
+            <input asp-for="NameEN" class="form-control form-control-custom" placeholder="Tên tiếng Anh..." />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label-custom">Tên tiếng Hoa</label>
+            <input asp-for="NameCN" class="form-control form-control-custom" placeholder="Tên tiếng Hoa..." />
+        </div>
+        
+        <div class="col-md-4">
+            <label class="form-label-custom">Lượng dùng / tháng</label>
+            <input asp-for="MonthlyUsage" type="number" step="0.01" class="form-control form-control-custom" placeholder="0.00" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label-custom">Đơn vị sử dụng</label>
+            <input asp-for="Unit" class="form-control form-control-custom" placeholder="Ví dụ: kg, lít, phuy..." />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label-custom">Nơi dự trữ (Kho)</label>
+            <input asp-for="StorageLocation" class="form-control form-control-custom" placeholder="Vị trí lưu trữ..." />
+        </div>
+    </div>
+
+    <!-- Section 2: Quản lý SDS -->
+    <div class="form-section-title">
+        <i class="bi bi-shield-lock text-primary"></i> Quản lý Tài liệu SDS
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <label class="form-label-custom">Ngày ban hành SDS</label>
+            <input asp-for="SDSIssueDate" type="date" class="form-control form-control-custom" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label-custom">Ngày hết hạn SDS</label>
+            <input asp-for="SDSExpiryDate" type="date" class="form-control form-control-custom" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label-custom">Tải lên tài liệu SDS (PDF/Hình ảnh)</label>
+            <input type="file" name="sdsFile" class="form-control form-control-custom" accept=".pdf,.png,.jpg,.jpeg" />
+            <div class="form-text text-muted" style="font-size: 0.8rem;">Tối đa 10MB. File PDF hoặc ảnh.</div>
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label-custom">Ngôn ngữ SDS</label>
+            <input asp-for="SDSLanguage" class="form-control form-control-custom" placeholder="Ví dụ: VN, EN, CN, JP..." />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label-custom">Số thứ tự SDS (SDS Number)</label>
+            <input asp-for="SDSNumber" class="form-control form-control-custom" placeholder="Mã số tài liệu SDS..." />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label-custom">Tra cứu tồn kho quy định</label>
+            <input asp-for="InventoryLimitNote" class="form-control form-control-custom" placeholder="Ví dụ: Quy định 500kg, NA..." />
+        </div>
+    </div>
+
+    <!-- Section 3: Tính chất & Ghi chú -->
+    <div class="form-section-title">
+        <i class="bi bi-exclamation-triangle text-primary"></i> An toàn & Tính chất nguy hiểm
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-12">
+            <label class="form-label-custom">Tính chất nguy hiểm (Hazard Property)</label>
+            <input asp-for="HazardProperty" class="form-control form-control-custom" placeholder="Ví dụ: Dễ cháy, Kích ứng da, Độc hại cấp tính..." />
+        </div>
+        <div class="col-md-12">
+            <label class="form-label-custom">Mục đích sử dụng</label>
+            <input asp-for="Purpose" class="form-control form-control-custom" placeholder="Sử dụng cho công đoạn sản xuất nào..." />
+        </div>
+        <div class="col-md-12">
+            <label class="form-label-custom">Ghi chú thêm</label>
+            <textarea asp-for="Notes" class="form-control form-control-custom" rows="3" placeholder="Ghi chú thêm về điều kiện bảo quản, lưu ý đặc biệt..."></textarea>
+        </div>
+    </div>
+
+    <!-- Buttons -->
+    <div class="mt-4 pt-3 border-top d-flex gap-2">
+        <button type="submit" class="btn btn-custom-primary">
+            <i class="bi bi-save-fill"></i> Lưu thông tin
+        </button>
+        <a asp-action="Index" class="btn btn-light px-4 border" style="border-radius: var(--radius-md);">Hủy</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
