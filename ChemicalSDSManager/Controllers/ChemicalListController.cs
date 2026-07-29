@@ -4,13 +4,23 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ClosedXML.Excel;
 using System.IO;
+using System.Net.Mail;
+using System.Text;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ChemicalSDSManager.Controllers
 {
+    [Authorize]
     public class ChemicalListController : Controller
     {
         private readonly ChemicalDbContext _db;
-        public ChemicalListController(ChemicalDbContext db) => _db = db;
+        private readonly IConfiguration _config;
+
+        public ChemicalListController(ChemicalDbContext db, IConfiguration config)
+        {
+            _db = db;
+            _config = config;
+        }
 
         // GET: /ChemicalList
         public async Task<IActionResult> Index(string search, string status)
@@ -483,6 +493,156 @@ namespace ChemicalSDSManager.Controllers
             }
             TempData["Success"] = "Đã xóa thành công.";
             return RedirectToAction(nameof(Index));
+        }
+
+        // ====================== GỬI EMAIL CẢNH BÁO SDS HẾT HẠN ======================
+
+        // Action gửi thủ công qua Nút bấm trên giao diện
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult SendExpirationAlerts()
+        {
+            var result = SendExpirationAlertsInternal();
+            if (result.success)
+            {
+                TempData["Success"] = result.message;
+            }
+            else
+            {
+                TempData["Error"] = result.message;
+            }
+            return RedirectToAction(nameof(Index));
+        }
+
+        // Action dùng cho Task Scheduler / CronJob gọi tự động (HTTP GET)
+        [HttpGet]
+        [AllowAnonymous]
+        public IActionResult SendExpirationAlertsAuto()
+        {
+            var result = SendExpirationAlertsInternal();
+
+            string message = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] " + (result.success
+                ? $"Gửi email thành công: {result.message}"
+                : $"Lỗi: {result.message}");
+
+            var appDataDir = Path.Combine(Directory.GetCurrentDirectory(), "App_Data");
+            if (!Directory.Exists(appDataDir))
+            {
+                Directory.CreateDirectory(appDataDir);
+            }
+            string logPath = Path.Combine(appDataDir, "auto_email.log");
+            System.IO.File.AppendAllText(logPath, message + Environment.NewLine);
+
+            return Content(message, "text/plain; charset=utf-8");
+        }
+
+        // Logic chính xử lý gửi email cảnh báo SDS
+        private (bool success, string message) SendExpirationAlertsInternal()
+        {
+            var now = DateTime.Now.Date;
+            const int daysThreshold = 30;
+            var targetDate = now.AddDays(daysThreshold);
+
+            // Lấy danh sách hóa chất sắp hết hạn SDS (1 - 30 ngày)
+            var chemicals = _db.ChemicalLists
+                .Where(c => c.SDSExpiryDate.HasValue &&
+                            c.SDSExpiryDate.Value >= now &&
+                            c.SDSExpiryDate.Value <= targetDate)
+                .OrderBy(c => c.SDSExpiryDate)
+                .ToList();
+
+            if (!chemicals.Any())
+                return (true, "Không có hóa chất nào sắp hết hạn SDS (trong vòng 30 ngày).");
+
+            var appDataDir = Path.Combine(Directory.GetCurrentDirectory(), "App_Data");
+            if (!Directory.Exists(appDataDir))
+            {
+                Directory.CreateDirectory(appDataDir);
+            }
+            string debugLogPath = Path.Combine(appDataDir, "email_debug.log");
+
+            string smtpHost = _config["AlertEmailSettings:SmtpHost"] ?? "twsmtpsrv01.adgroup.com.tw";
+            int smtpPort = int.TryParse(_config["AlertEmailSettings:SmtpPort"], out var p) ? p : 25;
+            string fromEmail = _config["AlertEmailSettings:FromEmail"] ?? "service.app@adgroup.com.tw";
+
+            using (var smtpClient = new SmtpClient(smtpHost, smtpPort))
+            {
+                smtpClient.EnableSsl = false;
+                smtpClient.UseDefaultCredentials = true;
+
+                // Tạo bảng chi tiết danh sách hóa chất trong email
+                var tableBuilder = new StringBuilder();
+                tableBuilder.Append("<table border='1' cellpadding='8' style='border-collapse: collapse; width:100%; font-family: Arial, sans-serif; font-size: 13px;'>");
+                tableBuilder.Append("<tr style='background:#4F46E5; color:white;'>")
+                            .Append("<th style='width:40px;'>STT</th>")
+                            .Append("<th>Mã hàng</th>")
+                            .Append("<th>Tên tiếng Việt</th>")
+                            .Append("<th>Tên tiếng Anh</th>")
+                            .Append("<th>Nơi dự trữ</th>")
+                            .Append("<th>Ngày hết hạn SDS</th>")
+                            .Append("<th>Thời gian còn lại</th>")
+                            .Append("</tr>");
+
+                int index = 1;
+                foreach (var chem in chemicals)
+                {
+                    int daysLeft = (chem.SDSExpiryDate!.Value.Date - now).Days;
+                    string daysText = daysLeft == 0 ? "Hết hạn hôm nay" : $"Còn {daysLeft} ngày";
+
+                    tableBuilder.Append("<tr>")
+                                .Append($"<td style='text-align:center;'>{index++}</td>")
+                                .Append($"<td style='font-weight:bold;'>{chem.ItemCode}</td>")
+                                .Append($"<td>{chem.NameVN ?? "-"}</td>")
+                                .Append($"<td>{chem.NameEN ?? "-"}</td>")
+                                .Append($"<td>{chem.StorageLocation ?? "-"}</td>")
+                                .Append($"<td style='text-align:center;'>{chem.SDSExpiryDate.Value:dd/MM/yyyy}</td>")
+                                .Append($"<td style='color:#D97706; font-weight:bold; text-align:center;'>{daysText}</td>")
+                                .Append("</tr>");
+                }
+                tableBuilder.Append("</table>");
+
+                var body = $@"
+                    <div style='font-family: Arial, sans-serif; max-width: 850px; margin: 0 auto; color: #1F2937;'>
+                        <h2 style='color: #4F46E5; margin-bottom: 5px;'>Thông Báo: SDS Hóa Chất Sắp Hết Hạn</h2>
+                        <p style='color: #4B5563; font-size: 14px;'>Kính gửi Bộ phận CSR,</p>
+                        <p style='font-size: 14px;'>Hệ thống ghi nhận có <strong style='color:#DC2626;'>{chemicals.Count}</strong> SDS hóa chất sắp hết hạn. Vui lòng kiểm tra và cập nhật tài liệu mới:</p>
+                        {tableBuilder}
+                        <br/>
+                        <p style='color: #6B7280; font-size: 12px;'>Thời gian kiểm tra hệ thống: {DateTime.Now:dd/MM/yyyy HH:mm:ss}</p>
+                        <hr style='border: none; border-top: 1px solid #E5E7EB;' />
+                        <p style='color: #4B5563; font-size: 13px;'>Trân trọng,<br/><strong>Hệ thống Quản lý SDS Hóa chất (Chemical SDS Manager)</strong></p>
+                    </div>";
+
+                var mailMessage = new MailMessage
+                {
+                    From = new MailAddress(fromEmail),
+                    Subject = $"[THÔNG BÁO SDS] Có {chemicals.Count} hóa chất sắp hết hạn SDS (trong {daysThreshold} ngày)",
+                    IsBodyHtml = true,
+                    Body = body,
+                    BodyEncoding = Encoding.UTF8,
+                    SubjectEncoding = Encoding.UTF8
+                };
+
+                mailMessage.To.Add("VNCSR@adgroup.com.tw");
+                mailMessage.CC.Add("tung.bui@adgroup.com.tw");
+
+                try
+                {
+                    smtpClient.Send(mailMessage);
+
+                    string logEntry = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Gửi email thành công - {chemicals.Count} hóa chất sắp hết hạn.\n";
+                    System.IO.File.AppendAllText(debugLogPath, logEntry);
+
+                    return (true, $"Đã gửi email thông báo thành công!");
+                }
+                catch (Exception ex)
+                {
+                    string errEntry = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] LỖI gửi email: {ex.Message}\n";
+                    System.IO.File.AppendAllText(debugLogPath, errEntry);
+
+                    return (false, "Có lỗi xảy ra khi gửi email: " + ex.Message);
+                }
+            }
         }
     }
 }
