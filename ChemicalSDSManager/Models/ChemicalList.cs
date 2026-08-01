@@ -24,6 +24,7 @@ namespace ChemicalSDSManager.Models
         public string? InventoryLimitNote { get; set; }
         public string? SDSLanguage { get; set; }
         public string? SDSNumber { get; set; }
+        public string? PPE { get; set; }   // Trang bị bảo hộ cá nhân
         public DateTime CreatedDate { get; set; } = DateTime.Now;
         public DateTime? UpdatedDate { get; set; }
     }

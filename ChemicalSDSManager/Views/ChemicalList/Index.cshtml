@@ -151,10 +151,10 @@
                     <th>Thông tin Hóa chất</th>
                     <th>Tính chất nguy hiểm</th>
                     <th style="width: 140px;">Nơi dự trữ</th>
-                    <th style="width: 150px;" class="text-end">Lượng dùng / tháng</th>
                     <th style="width: 100px;" class="text-center">SDS File</th>
                     <th style="width: 150px;">Ngày hết hạn</th>
                     <th style="width: 100px;" class="text-center">Ghi chú</th>
+                    <th style="width: 100px;" class="text-center">PPE</th>
                     <th style="width: 170px;">Trạng thái</th>
                     <th style="width: 150px;" class="text-end">Thao tác</th>
                 </tr>
@@ -230,16 +230,6 @@
                             <td>
                                 <span class="fw-medium text-secondary"><i class="bi bi-geo-alt-fill text-muted"></i> @(item.StorageLocation ?? "-")</span>
                             </td>
-                            <td class="text-end fw-semibold">
-                                @if (item.MonthlyUsage.HasValue)
-                                {
-                                    <span>@item.MonthlyUsage.Value.ToString("N2") @item.Unit</span>
-                                }
-                                else
-                                {
-                                    <span class="text-muted">-</span>
-                                }
-                            </td>
                             <td class="text-center">
                                 @if (!string.IsNullOrEmpty(item.SDSAttachment))
                                 {
@@ -257,6 +247,9 @@
                             </td>
                             <td class="fw-medium text-dark">
                                 @(item.Notes ?? "-")
+                            </td>
+                            <td class="fw-medium text-dark">
+                                @(item.PPE ?? "-")
                             </td>
                             <td>
                                 <span class="badge-custom @badgeClass">

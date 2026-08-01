@@ -123,7 +123,7 @@ namespace ChemicalSDSManager.Controllers
                     "Mã hàng", "Tên tiếng Việt", "Tên tiếng Anh", "Tên tiếng Hoa",
                     "Tính chất nguy hiểm", "Mục đích sử dụng", "Lượng dùng/tháng", "Đơn vị",
                     "Nơi dự trữ", "Ngày ban hành SDS", "Ngày hết hạn SDS", "Ngôn ngữ SDS",
-                    "Số thứ tự SDS", "Tồn kho theo quy định", "Ghi chú"
+                    "Số thứ tự SDS", "Tồn kho theo quy định", "Ghi chú", "PPE"
                 };
 
                 for (int i = 0; i < headers.Length; i++)
@@ -168,6 +168,7 @@ namespace ChemicalSDSManager.Controllers
                     worksheet.Cell(row, 13).Value = item.SDSNumber ?? "";
                     worksheet.Cell(row, 14).Value = item.InventoryLimitNote ?? "";
                     worksheet.Cell(row, 15).Value = item.Notes ?? "";
+                    worksheet.Cell(row, 16).Value = item.PPE ?? "";
 
                     row++;
                 }
@@ -197,7 +198,7 @@ namespace ChemicalSDSManager.Controllers
                     "Mã hàng (Bắt buộc)", "Tên tiếng Việt", "Tên tiếng Anh", "Tên tiếng Hoa",
                     "Tính chất nguy hiểm", "Mục đích sử dụng", "Lượng dùng/tháng (Số)", "Đơn vị",
                     "Nơi dự trữ", "Ngày ban hành SDS (dd/MM/yyyy)", "Ngày hết hạn SDS (dd/MM/yyyy)", "Ngôn ngữ SDS",
-                    "Số thứ tự SDS", "Tồn kho theo quy định", "Ghi chú"
+                    "Số thứ tự SDS", "Tồn kho theo quy định", "Ghi chú", "PPE"
                 };
 
                 for (int i = 0; i < headers.Length; i++)
@@ -226,6 +227,7 @@ namespace ChemicalSDSManager.Controllers
                 worksheet.Cell(2, 13).Value = "SDS-ETH-01";
                 worksheet.Cell(2, 14).Value = "Quy định tối đa 500L";
                 worksheet.Cell(2, 15).Value = "Bảo quản tránh xa nguồn nhiệt";
+                worksheet.Cell(2, 16).Value = "Kính bảo hộ";
 
                 worksheet.Columns().AdjustToContents();
 
@@ -291,6 +293,7 @@ namespace ChemicalSDSManager.Controllers
                                 SDSNumber = GetStringCell(row.Cell(13)),
                                 InventoryLimitNote = GetStringCell(row.Cell(14)),
                                 Notes = GetStringCell(row.Cell(15)),
+                                PPE = GetStringCell(row.Cell(16)),
                                 CreatedDate = DateTime.Now
                             };
 
@@ -465,6 +468,7 @@ namespace ChemicalSDSManager.Controllers
             existing.InventoryLimitNote = model.InventoryLimitNote;
             existing.SDSLanguage = model.SDSLanguage;
             existing.SDSNumber = model.SDSNumber;
+            existing.PPE = model.PPE;
             existing.UpdatedDate = DateTime.Now;
 
             await _db.SaveChangesAsync();
